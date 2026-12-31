@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Детский металлофон</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 { color: #2c3e50; margin-bottom: 10px; text-align: center; }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+      max-width: 850px;
+    }
+    button {
+      padding: 10px 16px;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #3498db;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: #2980b9; }
+    button:active { transform: scale(0.96); }
+    button.stop { background: #e74c3c; }
+    button.stop:hover { background: #c0392b; }
+
+    .status {
+      font-size: 18px;
+      font-weight: bold;
+      color: #34495e;
+      min-height: 28px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .xylophone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #d35400;
+      padding: 30px 25px;
+      border-radius: 20px;
+      box-shadow: 0 12px 25px rgba(0,0,0,0.2), inset 0 4px 6px rgba(255,255,255,0.3);
+      max-width: 100%;
+    }
+
+    .bar {
+      width: 58px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      color: white;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.25);
+      transition: transform 0.08s ease, filter 0.08s ease, box-shadow 0.08s ease;
+    }
+    .bar::before, .bar::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      background: rgba(255,255,255,0.75);
+      border-radius: 50%;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .bar.active {
+      transform: translateY(5px) scale(1.04);
+      filter: brightness(1.25);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.25), 0 0 20px rgba(255,255,255,0.8);
+    }
+
+    .bar[data-note="C4"] { height: 260px; background: #e74c3c; }
+    .bar[data-note="D4"] { height: 245px; background: #e67e22; }
+    .bar[data-note="E4"] { height: 230px; background: #f1c40f; color: #333; }
+    .bar[data-note="F4"] { height: 215px; background: #2ecc71; }
+    .bar[data-note="G4"] { height: 200px; background: #1abc9c; }
+    .bar[data-note="A4"] { height: 185px; background: #3498db; }
+    .bar[data-note="B4"] { height: 170px; background: #9b59b6; }
+    .bar[data-note="C5"] { height: 155px; background: #e84393; }
+
+    .mallet {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: radial-gradient(circle at 30% 30%, #fff, #bdc3c7);
+      border-radius: 50%;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+      pointer-events: none;
+      opacity: 0;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1.4);
+      transition: left 0.15s ease-out, transform 0.08s ease, opacity 0.2s;
+      z-index: 10;
+    }
+    .mallet::after {
+      content: '';
+      position: absolute;
+      width: 6px;
+      height: 110px;
+      background: #ecf0f1;
+      top: 20px;
+      left: 10px;
+      border-radius: 3px;
+      transform: rotate(-15deg);
+      transform-origin: top center;
+    }
+    .mallet.hit {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    @media (max-width: 600px) {
+      .xylophone { gap: 6px; padding: 20px 10px; }
+      .bar { width: 38px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎶 Детский металлофон</h1>
+
+  <div class="controls">
+    <button id="btn-gusi">Два весёлых гуся</button>
+    <button id="btn-berezka">То берёзка, то рябина</button>
+    <button id="btn-rodnaya">Родная песенка</button>
+    <button id="btn-beatles">Beatles — Little Help</button>
+    <button id="btn-jingle">Jingle Bells</button>
+    <button id="btn-star">Звёздочка (Twinkle)</button>
+    <button id="btn-elka">Маленькой ёлочке</button>
+    <button class="stop" id="btn-stop">⏹ Стоп</button>
+  </div>
+
+  <div class="status" id="status">Нажимайте на пластины или выберите песенку</div>
+
+  <div class="xylophone" id="xylophone">
+    <div class="mallet" id="mallet"></div>
+    <div class="bar" data-note="C4"><span>ДО</span></div>
+    <div class="bar" data-note="D4"><span>РЕ</span></div>
+    <div class="bar" data-note="E4"><span>МИ</span></div>
+    <div class="bar" data-note="F4"><span>ФА</span></div>
+    <div class="bar" data-note="G4"><span>СОЛЬ</span></div>
+    <div class="bar" data-note="A4"><span>ЛЯ</span></div>
+    <div class="bar" data-note="B4"><span>СИ</span></div>
+    <div class="bar" data-note="C5"><span>ДО₂</span></div>
+  </div>
+
+  <script>
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    const frequencies = {
+      'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
+      'G4': 392.00, 'A4': 440.00, 'B4': 493.88, 'C5': 523.25
+    };
+
+    const noteNames = {
+      'C4': 'ДО', 'D4': 'РЕ', 'E4': 'МИ', 'F4': 'ФА',
+      'G4': 'СОЛЬ', 'A4': 'ЛЯ', 'B4': 'СИ', 'C5': 'ДО₂'
+    };
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(note) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const freq = frequencies[note];
+
+      const osc1 = audioCtx.createOscillator();
+      const gain1 = audioCtx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      gain1.gain.setValueAtTime(0.6, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      osc1.connect(gain1);
+      gain1.connect(audioCtx.destination);
+
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2.75, now);
+      gain2.gain.setValueAtTime(0.15, now);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc1.stop(now + 1.2);
+      osc2.start(now);
+      osc2.stop(now + 0.15);
+    }
+
+    function triggerBar(note, autoPlay) {
+      const bar = document.querySelector('.bar[data-note="' + note + '"]');
+      const mallet = document.getElementById('mallet');
+      if (!bar) return;
+
+      playTone(note);
+      bar.classList.add('active');
+      setTimeout(function() { bar.classList.remove('active'); }, 220);
+
+      if (autoPlay) {
+        const xylophoneRect = document.getElementById('xylophone').getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        const centerX = barRect.left - xylophoneRect.left + barRect.width / 2;
+
+        mallet.style.opacity = '1';
+        mallet.style.left = centerX + 'px';
+        mallet.classList.add('hit');
+        setTimeout(function() { mallet.classList.remove('hit'); }, 120);
+      }
+    }
+
+    document.querySelectorAll('.bar').forEach(function(bar) {
+      bar.addEventListener('pointerdown', function() {
+        stopSong();
+        const note = bar.dataset.note;
+        document.getElementById('status').textContent = 'Нота: ' + noteNames[note];
+        triggerBar(note, false);
+      });
+    });
+
+    const songs = {
+      gusi: {
+        title: 'Жили у бабуси (Два весёлых гуся)',
+        notes: [
+          ['F4',350], ['E4',350], ['D4',350], ['C4',350], ['G4',500], ['G4',600],
+          ['F4',350], ['E4',350], ['D4',350], ['C4',350], ['G4',500], ['G4',600],
+          ['F4',350], ['A4',350], ['A4',350], ['F4',500],
+          ['E4',350], ['G4',350], ['G4',350], ['E4',500],
+          ['D4',350], ['E4',350], ['F4',350], ['D4',350], ['C4',500], ['C4',600]
+        ]
+      },
+      berezka: {
+        title: 'То берёзка, то рябина (Наш край)',
+        notes: [
+          // То бе-рёз-ка, то ря-би-на,
+          ['E4',400], ['G4',400], ['A4',400], ['G4',600],
+          ['E4',400], ['G4',400], ['A4',400], ['G4',850],
+          // Куст ра-ки-ты над ре-кой...
+          ['E4',400], ['G4',400], ['C5',400], ['B4',600],
+          ['A4',400], ['G4',400], ['E4',1000],
+          // Край род-ной, на-век лю-би-мый,
+          ['A4',400], ['G4',400], ['F4',400], ['E4',600],
+          ['D4',400], ['F4',400], ['A4',400], ['G4',850],
+          // Где най-дёшь е-щё та-кой!
+          ['E4',400], ['G4',400], ['F4',400], ['E4',600],
+          ['D4',400], ['E4',400], ['C4',1100]
+        ]
+      },
+      rodnaya: {
+        title: 'Родная песенка (Льётся солнышко весёлое)',
+        notes: [
+          // Льёт-ся сол-ныш-ко ве-сё-ло-е
+          ['G4',480], ['E4',240], ['G4',240], ['C5',480], ['B4',240], ['A4',240], ['G4',480], ['E4',600],
+          // Зо-ло-ты-ми ру-чей-ка-ми
+          ['F4',480], ['D4',240], ['F4',240], ['A4',480], ['G4',240], ['F4',240], ['E4',950],
+          // Над са-да-ми и над сё-ла-ми,
+          ['G4',480], ['E4',240], ['G4',240], ['C5',480], ['B4',240], ['A4',240], ['G4',480], ['E4',600],
+          // Над по-ля-ми и лу-га-ми.
+          ['F4',480], ['A4',240], ['G4',240], ['F4',480], ['E4',240], ['D4',240], ['C4',1050],
+          // Припев: Здесь и-дут гриб-ны-е дож-ди-ки,
+          ['E4',450], ['G4',450], ['C5',450], ['C5',225], ['B4',225], ['A4',450], ['G4',450], ['E4',650],
+          // Све-тят ра-ду-ги цвет-ны-е.
+          ['F4',450], ['A4',450], ['G4',450], ['F4',225], ['E4',225], ['D4',450], ['G4',850],
+          // Здесь про-сты-е по-до-рож-ни-ки
+          ['E4',450], ['G4',450], ['C5',450], ['C5',225], ['B4',225], ['A4',450], ['G4',450], ['E4',650],
+          // С дет-ства са-мы-е род-ны-е.
+          ['F4',450], ['A4',450], ['G4',450], ['F4',225], ['E4',225], ['D4',450], ['C4',1100]
+        ]
+      },
+      beatles: {
+        title: 'The Beatles — With a Little Help from My Friends',
+        notes: [
+          ['A4',550], ['A4',280], ['B4',280], ['C5',550],
+          ['B4',280], ['A4',280], ['G4',280], ['E4',280], ['G4',280], ['A4',800],
+          ['A4',550], ['A4',280], ['B4',280], ['C5',550],
+          ['B4',280], ['A4',280], ['G4',280], ['E4',280], ['G4',280], ['A4',800],
+          ['G4',550], ['G4',280], ['A4',280], ['B4',550],
+          ['A4',280], ['G4',280], ['F4',280], ['D4',280], ['F4',280], ['E4',850]
+        ]
+      },
+      jingle: {
+        title: 'Jingle Bells',
+        notes: [
+          ['E4',300], ['E4',300], ['E4',600],
+          ['E4',300], ['E4',300], ['E4',600],
+          ['E4',300], ['G4',300], ['C4',400], ['D4',250], ['E4',800],
+          ['F4',300], ['F4',300], ['F4',400], ['F4',250],
+          ['F4',300], ['E4',300], ['E4',300], ['E4',300],
+          ['E4',300], ['D4',300], ['D4',300], ['E4',300], ['D4',500], ['G4',600]
+        ]
+      },
+      star: {
+        title: 'Twinkle, Twinkle, Little Star',
+        notes: [
+          ['C4',400], ['C4',400], ['G4',400], ['G4',400], ['A4',400], ['A4',400], ['G4',750],
+          ['F4',400], ['F4',400], ['E4',400], ['E4',400], ['D4',400], ['D4',400], ['C4',750],
+          ['G4',400], ['G4',400], ['F4',400], ['F4',400], ['E4',400], ['E4',400], ['D4',750],
+          ['G4',400], ['G4',400], ['F4',400], ['F4',400], ['E4',400], ['E4',400], ['D4',750]
+        ]
+      },
+      elka: {
+        title: 'Маленькой ёлочке холодно зимой',
+        notes: [
+          ['G4',400], ['E4',400], ['E4',400], ['G4',400], ['E4',400], ['E4',400],
+          ['G4',350], ['F4',350], ['E4',350], ['D4',350], ['C4',700],
+          ['A4',400], ['C5',400], ['A4',400], ['G4',400], ['E4',400], ['E4',400],
+          ['G4',350], ['F4',350], ['E4',350], ['D4',350], ['C4',700]
+        ]
+      }
+    };
+
+    let timers = [];
+
+    function stopSong() {
+      timers.forEach(function(id) { clearTimeout(id); });
+      timers = [];
+      document.getElementById('mallet').style.opacity = '0';
+    }
+
+    function playSong(key) {
+      initAudio();
+      stopSong();
+      const song = songs[key];
+      document.getElementById('status').textContent = 'Играет: «' + song.title + '»';
+
+      let delay = 100;
+      song.notes.forEach(function(item, index) {
+        const note = item[0];
+        const duration = item[1];
+        const id = setTimeout(function() {
+          triggerBar(note, true);
+          if (index === song.notes.length - 1) {
+            setTimeout(function() {
+              document.getElementById('mallet').style.opacity = '0';
+              document.getElementById('status').textContent = 'Готово! Выберите следующую песенку';
+            }, duration);
+          }
+        }, delay);
+        timers.push(id);
+        delay += duration;
+      });
+    }
+
+    document.getElementById('btn-gusi').addEventListener('click', function() { playSong('gusi'); });
+    document.getElementById('btn-berezka').addEventListener('click', function() { playSong('berezka'); });
+    document.getElementById('btn-rodnaya').addEventListener('click', function() { playSong('rodnaya'); });
+    document.getElementById('btn-beatles').addEventListener('click', function() { playSong('beatles'); });
+    document.getElementById('btn-jingle').addEventListener('click', function() { playSong('jingle'); });
+    document.getElementById('btn-star').addEventListener('click', function() { playSong('star'); });
+    document.getElementById('btn-elka').addEventListener('click', function() { playSong('elka'); });
+    document.getElementById('btn-stop').addEventListener('click', stopSong);
+  </script>
+</body>
+</html>
+
